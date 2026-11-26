@@ -804,6 +804,9 @@ static const VulkanOptExtension optional_device_exts[] = {
     { VK_KHR_INTERNALLY_SYNCHRONIZED_QUEUES_EXTENSION_NAME,   FF_VK_EXT_INTERNAL_QUEUE_SYNC    },
 #endif
     { VK_NV_OPTICAL_FLOW_EXTENSION_NAME,                      FF_VK_EXT_OPTICAL_FLOW           },
+    /* required by NVIDIA NGX (DLSS) */
+    { "VK_NVX_binary_import",                                 FF_VK_EXT_NO_FLAG                },
+    { "VK_NVX_image_view_handle",                             FF_VK_EXT_NO_FLAG                },
 
     /* Imports/exports */
     { VK_KHR_EXTERNAL_MEMORY_FD_EXTENSION_NAME,               FF_VK_EXT_EXTERNAL_FD_MEMORY     },
