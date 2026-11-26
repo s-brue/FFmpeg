@@ -30329,8 +30329,9 @@ Mean luma difference, from 0 to 1, treated as a scene change. 0 disables the
 detection. Default is 0.2.
 
 @item libpath
-Directory containing @file{libnvidia-ngx-dlssg.so}. Defaults to the
-@env{DLSSG_LIB_PATH} environment variable.
+Directory containing @file{libnvidia-ngx-dlssg.so} (@file{nvngx_dlssg.dll} on
+Windows). Defaults to the @env{DLSSG_LIB_PATH} environment variable, and else to
+the directory of the program or its @file{ngx} or @file{../lib/ngx} directory.
 @end table
 
 @subsection Examples

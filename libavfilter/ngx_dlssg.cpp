@@ -170,6 +170,10 @@ unsigned ff_ngx_dlssg_evaluate(FFNGXDlssg *ctx, VkCommandBuffer cmd,
     opt.orthoProjection = true;
     opt.reset = reset != 0;
     opt.motionVectorsInvalidValue = -65500.0f;
+    /* Newer snippets read a zero extent as the whole resource, 310.2 does not. */
+    opt.backbufferSubrectSize = opt.outputInterpSubrectSize = { color->width, color->height };
+    opt.depthSubrectSize = { depth->width, depth->height };
+    opt.mvecsSubrectSize = { mvec->width, mvec->height };
 
     NVSDK_NGX_Result ret = NGX_VK_EVALUATE_DLSSG(cmd, ctx->handle, ctx->params, &eval, &opt);
     return NVSDK_NGX_FAILED(ret) ? (unsigned)ret : 0;

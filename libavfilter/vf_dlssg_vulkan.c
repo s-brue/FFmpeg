@@ -44,6 +44,13 @@
 #include "vulkan_filter.h"
 
 #include <sys/stat.h>
+#ifdef _WIN32
+#include <windows.h>
+#include <direct.h>
+#else
+#include <dirent.h>
+#include <unistd.h>
+#endif
 
 extern const unsigned char ff_dlssg_flowgray_comp_spv_data[];
 extern const unsigned int  ff_dlssg_flowgray_comp_spv_len;
@@ -157,7 +164,7 @@ static const AVOption dlssg_vulkan_options[] = {
       AV_OPT_TYPE_INT, { .i64 = 2 }, 0, 2, FLAGS },
     { "scene", "mean luma difference treated as a scene change, 0 disables", OFFSET(scene_threshold),
       AV_OPT_TYPE_FLOAT, { .dbl = 0.2 }, 0, 1, FLAGS },
-    { "libpath", "directory with libnvidia-ngx-dlssg.so (default: $DLSSG_LIB_PATH)", OFFSET(libpath),
+    { "libpath", "directory with the DLSS-G library (default: $DLSSG_LIB_PATH, else next to the program)", OFFSET(libpath),
       AV_OPT_TYPE_STRING, { .str = NULL }, 0, 0, FLAGS },
     { NULL }
 };
@@ -1048,6 +1055,72 @@ static int has_extension(const AVVulkanDeviceContext *hwctx, const char *name)
     return 0;
 }
 
+/* ---- locating the DLSS-G library ---- */
+
+static int has_dlssg_library(const char *dir)
+{
+#ifdef _WIN32
+    char path[4096];
+    struct stat st;
+    snprintf(path, sizeof(path), "%s\\nvngx_dlssg.dll", dir);
+    return !stat(path, &st);
+#else
+    DIR *d = opendir(dir);
+    struct dirent *e;
+    int found = 0;
+
+    if (!d)
+        return 0;
+    while (!found && (e = readdir(d)))
+        found = av_strstart(e->d_name, "libnvidia-ngx-dlssg.so", NULL);
+    closedir(d);
+    return found;
+#endif
+}
+
+/* The directory of the running program, or a directory relative to it that
+ * holds the library. NGX needs an absolute path. */
+static int find_dlssg_library(char *dir, size_t size)
+{
+    char exe[2048];
+    char *slash;
+#ifdef _WIN32
+    static const char *const relative[] = { "", "\\ngx" };
+    DWORD len = GetModuleFileNameA(NULL, exe, sizeof(exe));
+
+    if (!len || len >= sizeof(exe))
+        return 0;
+    slash = strrchr(exe, '\\');
+#else
+    static const char *const relative[] = { "", "/ngx", "/../lib/ngx" };
+    ssize_t len = readlink("/proc/self/exe", exe, sizeof(exe) - 1);
+
+    if (len <= 0)
+        return 0;
+    exe[len] = 0;
+    slash = strrchr(exe, '/');
+#endif
+    if (!slash)
+        return 0;
+    *slash = 0;
+
+    for (int i = 0; i < FF_ARRAY_ELEMS(relative); i++) {
+        snprintf(dir, size, "%s%s", exe, relative[i]);
+        if (has_dlssg_library(dir))
+            return 1;
+    }
+    return 0;
+}
+
+static void make_directory(const char *path)
+{
+#ifdef _WIN32
+    _mkdir(path);
+#else
+    mkdir(path, 0700);
+#endif
+}
+
 static int init_ngx(AVFilterContext *ctx)
 {
     DLSSGVulkanContext *s = ctx->priv;
@@ -1059,6 +1132,7 @@ static int init_ngx(AVFilterContext *ctx)
     const char *home = getenv("HOME");
     wchar_t wlib[1024], wdata[1024];
     char data[1024];
+    char found[2048];
     FFNGXDevice dev = {
         .instance               = hwctx->inst,
         .phys_dev               = hwctx->phys_dev,
@@ -1076,22 +1150,29 @@ static int init_ngx(AVFilterContext *ctx)
         }
     }
     if (!lib || !*lib) {
-        av_log(ctx, AV_LOG_ERROR, "Set the libpath option or DLSSG_LIB_PATH to the "
-               "directory holding libnvidia-ngx-dlssg.so\n");
-        return AVERROR(EINVAL);
+        if (!find_dlssg_library(found, sizeof(found))) {
+            av_log(ctx, AV_LOG_ERROR, "DLSS-G library not found next to the program: set the "
+                   "libpath option or DLSSG_LIB_PATH to the directory holding it\n");
+            return AVERROR(ENOENT);
+        }
+        lib = found;
     }
+#ifdef _WIN32
+    if (!cache || !*cache)
+        cache = getenv("LOCALAPPDATA");
+#endif
 
     /* NGX wants a writable directory for logs */
     if (cache && *cache) {
         snprintf(data, sizeof(data), "%s/ffmpeg-dlssg", cache);
     } else if (home && *home) {
         snprintf(data, sizeof(data), "%s/.cache", home);
-        mkdir(data, 0700);
+        make_directory(data);
         av_strlcat(data, "/ffmpeg-dlssg", sizeof(data));
     } else {
         av_strlcpy(data, "/tmp", sizeof(data));
     }
-    mkdir(data, 0700);
+    make_directory(data);
 
     if (mbstowcs(wlib, lib, FF_ARRAY_ELEMS(wlib)) >= FF_ARRAY_ELEMS(wlib) ||
         mbstowcs(wdata, data, FF_ARRAY_ELEMS(wdata)) >= FF_ARRAY_ELEMS(wdata)) {
@@ -1105,7 +1186,7 @@ static int init_ngx(AVFilterContext *ctx)
     ret = ff_ngx_dlssg_open(&s->ngx, &dev, wlib, wdata, &max_generated);
     if (ret) {
         av_log(ctx, AV_LOG_ERROR, "DLSS Frame Generation is not available (NGX 0x%08x). "
-               "It needs a GeForce RTX 40 series or newer and %s/libnvidia-ngx-dlssg.so.*\n",
+               "It needs a GeForce RTX 40 series or newer and the DLSS-G library in %s\n",
                ret, lib);
         return AVERROR_EXTERNAL;
     }

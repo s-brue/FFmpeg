@@ -32,6 +32,14 @@
 #endif
 #include <vulkan/vulkan.h>
 
+/* The NGX SDK libraries for Windows only link with MSVC: for MinGW builds this
+ * wrapper is built with MSVC into a DLL of its own. */
+#ifdef FF_NGX_BUILD_DLL
+#define FF_NGX_API __declspec(dllexport)
+#else
+#define FF_NGX_API
+#endif
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -63,12 +71,12 @@ typedef struct FFNGXDevice {
  * @param max_generated receives the largest number of frames that can be
  *                      generated per input frame pair
  */
-unsigned ff_ngx_dlssg_open(FFNGXDlssg **ctx, const FFNGXDevice *dev,
+FF_NGX_API unsigned ff_ngx_dlssg_open(FFNGXDlssg **ctx, const FFNGXDevice *dev,
                            const wchar_t *lib_dir, const wchar_t *data_dir,
                            unsigned *max_generated);
 
 /** Record the creation of the DLSS-G feature into a command buffer. */
-unsigned ff_ngx_dlssg_create(FFNGXDlssg *ctx, VkCommandBuffer cmd,
+FF_NGX_API unsigned ff_ngx_dlssg_create(FFNGXDlssg *ctx, VkCommandBuffer cmd,
                              unsigned width, unsigned height, VkFormat format);
 
 /**
@@ -78,13 +86,13 @@ unsigned ff_ngx_dlssg_create(FFNGXDlssg *ctx, VkCommandBuffer cmd,
  * Inputs must be in SHADER_READ_ONLY_OPTIMAL layout, the output in GENERAL.
  * Motion vectors are in pixels and point from the current to the previous frame.
  */
-unsigned ff_ngx_dlssg_evaluate(FFNGXDlssg *ctx, VkCommandBuffer cmd,
+FF_NGX_API unsigned ff_ngx_dlssg_evaluate(FFNGXDlssg *ctx, VkCommandBuffer cmd,
                                const FFNGXImage *color, const FFNGXImage *depth,
                                const FFNGXImage *mvec, const FFNGXImage *out,
                                unsigned index, unsigned count, int reset);
 
 /** Release the feature and NGX. All GPU work using it must have completed. */
-void ff_ngx_dlssg_close(FFNGXDlssg **ctx);
+FF_NGX_API void ff_ngx_dlssg_close(FFNGXDlssg **ctx);
 
 #ifdef __cplusplus
 }
