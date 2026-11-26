@@ -30288,6 +30288,62 @@ Flips an image vertically.
 
 Flips an image horizontally.
 
+@section dlssg_vulkan
+Multiply the frame rate with NVIDIA DLSS Frame Generation.
+
+DLSS Frame Generation is meant for games. The data a game engine provides is
+substituted as follows: motion vectors come from NVIDIA hardware optical flow
+(forward/backward consistency check, hole filling and median filter), depth is
+constant and the camera is fixed. Across a scene change the previous frame is
+held.
+
+It requires a GeForce RTX 40 series GPU or newer (more than 2x needs RTX 50),
+semi-planar YUV Vulkan frames (nv12, p010, ...), and a Vulkan device with the
+@code{VK_NVX_binary_import} and @code{VK_NVX_image_view_handle} extensions.
+
+To build it, configure FFmpeg with @code{--enable-nonfree --enable-libngx} and
+point the compiler and linker at the NVIDIA DLSS SDK. At run time the
+@file{libnvidia-ngx-dlssg.so} library of that SDK is needed.
+
+It accepts the following options:
+
+@table @option
+@item factor
+Frame rate multiplier, from 2 to 6. Limited to what the GPU supports.
+Default is 2.
+
+@item flow_div
+Factor the frames are downscaled by before optical flow. 0 (default) chooses it
+from the resolution.
+
+@item tolerance
+Forward/backward consistency tolerance, in optical flow pixels. Vectors that
+disagree more are replaced from their neighbours. 0 disables the check.
+Default is 1.
+
+@item median
+Radius of the median filter applied to the motion vectors, 0 to 2. Default is 2.
+
+@item scene
+Mean luma difference, from 0 to 1, treated as a scene change. 0 disables the
+detection. Default is 0.2.
+
+@item libpath
+Directory containing @file{libnvidia-ngx-dlssg.so}. Defaults to the
+@env{DLSSG_LIB_PATH} environment variable.
+@end table
+
+@subsection Examples
+
+@itemize
+@item
+Multiply the frame rate by 4:
+@example
+ffmpeg -init_hw_device vulkan=vk -filter_hw_device vk -i input.mkv \
+       -vf "format=nv12,hwupload,dlssg_vulkan=factor=4:libpath=/path/to/ngx,hwdownload,format=nv12" output.mkv
+@end example
+@end itemize
+
 @section flip_vulkan
 
 Flips an image along both the vertical and horizontal axis.

@@ -269,6 +269,7 @@ extern const FFFilter ff_vf_dnn_classify;
 extern const FFFilter ff_vf_dnn_detect;
 extern const FFFilter ff_vf_dnn_processing;
 extern const FFFilter ff_vf_doubleweave;
+extern const FFFilter ff_vf_dlssg_vulkan;
 extern const FFFilter ff_vf_drawbox;
 extern const FFFilter ff_vf_drawgraph;
 extern const FFFilter ff_vf_drawgrid;

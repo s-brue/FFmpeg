@@ -15,6 +15,10 @@ OBJS-$(CONFIG_OVERLAY_VULKAN_FILTER) += vulkan/overlay.comp.spv.o
 OBJS-$(CONFIG_FLIP_VULKAN_FILTER) += vulkan/flip.comp.spv.o
 OBJS-$(CONFIG_HFLIP_VULKAN_FILTER) += vulkan/flip.comp.spv.o
 OBJS-$(CONFIG_VFLIP_VULKAN_FILTER) += vulkan/flip.comp.spv.o
+OBJS-$(CONFIG_DLSSG_VULKAN_FILTER) += vulkan/dlssg_flowgray.comp.spv.o \
+                                      vulkan/dlssg_to_rgb.comp.spv.o \
+                                      vulkan/dlssg_from_rgb.comp.spv.o \
+                                      vulkan/dlssg_vectors.comp.spv.o
 OBJS-$(CONFIG_FRUC_VULKAN_FILTER) += vulkan/fruc_grayscale.comp.spv.o \
                                      vulkan/fruc_interpolate.comp.spv.o
 OBJS-$(CONFIG_TRANSPOSE_VULKAN_FILTER) += vulkan/transpose.comp.spv.o

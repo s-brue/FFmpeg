@@ -325,6 +325,8 @@ External library support:
   --enable-lv2             enable LV2 audio filtering [no]
   --disable-lzma           disable lzma [autodetect]
   --enable-decklink        enable Blackmagic DeckLink I/O support [no]
+  --enable-libngx          enable the dlssg_vulkan filter via the NVIDIA NGX
+                           (DLSS) SDK [no]
   --enable-mbedtls         enable mbedTLS, needed for https support
                            if openssl, gnutls or libtls is not used [no]
   --enable-mediacodec      enable Android MediaCodec support [no]
@@ -2035,6 +2037,7 @@ EXTERNAL_LIBRARY_NONFREE_LIST="
     libfdk_aac
     libfdk_xhe_aac
     libmpeghdec
+    libngx
 "
 
 EXTERNAL_LIBRARY_VERSION3_LIST="
@@ -4196,6 +4199,8 @@ freezedetect_filter_select="scene_sad"
 frei0r_deps_any="libdl LoadLibrary"
 frei0r_filter_deps="frei0r"
 frei0r_src_filter_deps="frei0r"
+dlssg_vulkan_filter_deps="libngx vulkan vulkan_1_4 spirv_compiler"
+dlssg_vulkan_filter_extralibs="-lnvsdk_ngx -lstdc++ -ldl -lm"
 fruc_vulkan_filter_deps="vulkan vulkan_1_4 spirv_compiler"
 fspp_filter_deps="gpl"
 fsync_filter_deps="avformat"
@@ -7274,6 +7279,10 @@ enabled decklink          && { { test_cxxflags_cc "" DeckLinkAPI.h 1 || die "ERR
                                { test_cpp_condition DeckLinkAPIVersion.h "BLACKMAGIC_DECKLINK_API_VERSION >= 0x0a0b0000" &&
                                  test_cxxflags_cc "" DeckLinkAPIVersion.h "BLACKMAGIC_DECKLINK_API_VERSION >= 0x0a0b0000" || die "ERROR: Decklink API version must be >= 10.11"; } }
 enabled frei0r            && require_headers "frei0r.h"
+enabled libngx            && { { test_cxxflags_cc "" nvsdk_ngx_defs_dlssg.h 1 ||
+                                 die "ERROR: NGX SDK headers not found, add -I<DLSS SDK>/include to --extra-cflags and --extra-cxxflags"; } &&
+                               echo "int main(void){return 0;}" | test_ld cc -lnvsdk_ngx -lstdc++ -ldl -lm ||
+                                 die "ERROR: libnvsdk_ngx.a not found, add -L<DLSS SDK>/lib/Linux_x86_64 to --extra-ldflags"; }
 enabled gmp               && require gmp gmp.h mpz_export -lgmp
 enabled gnutls            && require_pkg_config gnutls gnutls gnutls/gnutls.h gnutls_global_init
 enabled jni               && { [ $target_os = "android" ] && check_headers jni.h && enabled pthreads || die "ERROR: jni not found"; }
