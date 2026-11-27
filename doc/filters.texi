@@ -30345,6 +30345,41 @@ ffmpeg -init_hw_device vulkan=vk -filter_hw_device vk -i input.mkv \
 @end example
 @end itemize
 
+@section nvvfg_cuda
+Multiply the frame rate with NVIDIA Video Frame Generation, of the NVIDIA VFX SDK.
+
+It works on 4:2:0 CUDA frames of 8 (nv12) or 10 bits (p010), the latter
+including HDR. The original frames are passed through untouched. The SDK libraries are loaded at run time and are not needed
+to build FFmpeg; the filter itself needs CUDA kernel support
+(@code{--enable-cuda-llvm} or nvcc).
+
+It accepts the following options:
+
+@table @option
+@item factor
+Frame rate multiplier, from 2 to 6. Default is 2.
+
+@item mode
+Quality: @samp{low}, @samp{medium} (default) or @samp{high}, which is much slower.
+
+@item libpath
+Directory with the VFX SDK libraries (@file{libVideoFX.so} or
+@file{NVVideoEffects.dll} and their dependencies). Defaults to the
+@env{NVVFX_LIB_PATH} environment variable, and else to the directory of the
+program or its @file{nvvfx} or @file{../lib/nvvfx} directory.
+@end table
+
+@subsection Examples
+
+@itemize
+@item
+Double the frame rate:
+@example
+ffmpeg -hwaccel cuda -hwaccel_output_format cuda -i input.mp4 \
+       -vf "nvvfg_cuda=mode=high,hwdownload,format=nv12" output.mkv
+@end example
+@end itemize
+
 @section flip_vulkan
 
 Flips an image along both the vertical and horizontal axis.
