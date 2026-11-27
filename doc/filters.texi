@@ -30345,6 +30345,44 @@ ffmpeg -init_hw_device vulkan=vk -filter_hw_device vk -i input.mkv \
 @end example
 @end itemize
 
+@section nvvsr_cuda
+Upscale with NVIDIA Video Super Resolution, of the NVIDIA VFX SDK.
+
+It works on 4:2:0 CUDA frames of 8 (nv12) or 10 bits (p010) and needs the same
+libraries as @code{nvvfg_cuda}, see its @option{libpath} option.
+
+It accepts the following options:
+
+@table @option
+@item w
+@item h
+Output size. 0 (default) keeps the size of the input, which the denoise and
+deblur levels require.
+
+@item quality
+Model and level: @samp{bicubic}, @samp{low}, @samp{medium}, @samp{high},
+@samp{ultra} (default), @samp{highbitrate_low} to @samp{highbitrate_ultra} for
+good quality sources, and @samp{denoise_low} to @samp{denoise_ultra} or
+@samp{deblur_low} to @samp{deblur_ultra}.
+
+@item strength
+Strength of the effect, from 0 to 1. Default is 1.
+
+@item libpath
+Directory with the VFX SDK libraries.
+@end table
+
+@subsection Examples
+
+@itemize
+@item
+Upscale to 3840x2160:
+@example
+ffmpeg -hwaccel cuda -hwaccel_output_format cuda -i input.mp4 \
+       -vf "nvvsr_cuda=w=3840:h=2160,hwdownload,format=nv12" output.mkv
+@end example
+@end itemize
+
 @section nvvfg_cuda
 Multiply the frame rate with NVIDIA Video Frame Generation, of the NVIDIA VFX SDK.
 
